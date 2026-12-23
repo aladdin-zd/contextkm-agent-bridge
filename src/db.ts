@@ -641,6 +641,34 @@ export class CodexBridgeStore {
       .run(client.client_id, JSON.stringify(client), now, now);
   }
 
+  markOAuthClientApproved(clientId: string): void {
+    this.db
+      .prepare("update oauth_clients set approved_at = ? where id = ? and approved_at is null")
+      .run(new Date().toISOString(), clientId);
+  }
+
+  /**
+   * Deletes what visitors left behind without ever finishing a pairing: devices that were never
+   * approved, old pairing codes, and AI apps nobody approved. Paired devices are never touched.
+   */
+  purgeAbandoned(before = new Date(Date.now() - ABANDONED_AFTER_MS).toISOString()): void {
+    this.db.transaction(() => {
+      const devices = this.db
+        .prepare("select id, user_id from bridge_devices where status = 'pending' and paired_at is null and created_at < ?")
+        .all(before) as Array<{ id: string; user_id: string }>;
+      for (const device of devices) {
+        this.db.prepare("delete from bridge_audit_events where device_id = ?").run(device.id);
+        this.db.prepare("delete from bridge_pairing_codes where device_id = ?").run(device.id);
+        this.db.prepare("delete from bridge_devices where id = ?").run(device.id);
+        this.db
+          .prepare("delete from bridge_users where id = ? and not exists (select 1 from bridge_devices where user_id = ?)")
+          .run(device.user_id, device.user_id);
+      }
+      this.db.prepare("delete from bridge_pairing_codes where expires_at < ?").run(before);
+      this.db.prepare("delete from oauth_clients where approved_at is null and created_at < ?").run(before);
+    })();
+  }
+
   private migrate(): void {
     this.db.exec(`
       create table if not exists workspaces (
@@ -812,19 +840,25 @@ export class CodexBridgeStore {
     this.ensureColumn("workspaces", "device_id", "text");
     this.ensureColumn("tasks", "user_id", "text");
     this.ensureColumn("tasks", "device_id", "text");
+    if (this.ensureColumn("oauth_clients", "approved_at", "text")) {
+      // It is unknown which older clients were approved, so all of them are kept.
+      this.db.exec("update oauth_clients set approved_at = created_at");
+    }
     this.db.exec(`
       create index if not exists workspaces_device_idx on workspaces(user_id, device_id, last_used_at desc);
       create index if not exists tasks_device_idx on tasks(user_id, device_id, created_at desc);
     `);
   }
 
-  private ensureColumn(table: string, column: string, definition: string): void {
+  private ensureColumn(table: string, column: string, definition: string): boolean {
     const rows = this.db.prepare(`pragma table_info(${table})`).all() as Array<{ name: string }>;
-    if (!rows.some((row) => row.name === column)) {
-      this.db.exec(`alter table ${table} add column ${column} ${definition}`);
-    }
+    if (rows.some((row) => row.name === column)) return false;
+    this.db.exec(`alter table ${table} add column ${column} ${definition}`);
+    return true;
   }
 }
+
+const ABANDONED_AFTER_MS = 7 * 24 * 60 * 60_000;
 
 type WorkspaceRow = {
   id: string;

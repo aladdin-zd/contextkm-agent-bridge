@@ -201,7 +201,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, options: LoadCo
     refreshTokenTtlSeconds: parsePositiveInt(env.CODEXBRIDGE_REFRESH_TOKEN_TTL_SECONDS, 30 * 24 * 60 * 60),
     scopes: parseStringList(env.CODEXBRIDGE_OAUTH_SCOPES, undefined, ["codexbridge"]),
     oauthResourceAliases: parseUrlList(env.CODEXBRIDGE_OAUTH_RESOURCE_ALIASES, fileConfig.oauthResourceAliases, []),
-    trustTunnelMcp: parseBoolean(env.CODEXBRIDGE_TRUST_TUNNEL_MCP ?? stringValue(fileConfig.trustTunnelMcp), false),
+    // Skips the login on /mcp, so it is never honoured on a relay.
+    trustTunnelMcp:
+      bridgeMode !== "relay" &&
+      parseBoolean(env.CODEXBRIDGE_TRUST_TUNNEL_MCP ?? stringValue(fileConfig.trustTunnelMcp), false),
     allowedRedirectHosts: parseStringList(env.CODEXBRIDGE_OAUTH_ALLOWED_REDIRECT_HOSTS, undefined, [
       "chatgpt.com",
       "localhost",

@@ -87,4 +87,5 @@ through it.
 In `state/codexbridge.sqlite`: device names, hashes of device, pairing and OAuth
 tokens, registered OAuth clients, and an event log. File contents and command
 output are passed on from memory and not stored. Restarting the relay does not
-disconnect anyone.
+disconnect anyone. Pairings that were never finished, and AI apps nobody
+approved, are deleted after 7 days.

@@ -5,9 +5,11 @@ import { readFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { AppConfig } from "./config.js";
+import { CodexBridgeStore } from "./db.js";
+import { effectiveSessionMcpEnabled } from "./runtime_flags.js";
 import { randomPairingCode, RelayBroker } from "./relay.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
-import { createServer, idleSessionIds } from "./server.js";
+import { createServer, idleSessionIds, sessionsOverLimit } from "./server.js";
 import { freePort } from "./testing/free_port.js";
 import { tempDir } from "./testing/temp_dir.js";
 
@@ -134,12 +136,12 @@ function initialize(base: string, accessToken: string) {
   );
 }
 
-async function connect(base: string): Promise<{ clientId: string; deviceId: string; tokens: Tokens }> {
+async function connect(base: string, sharedClientId?: string): Promise<{ clientId: string; deviceId: string; tokens: Tokens }> {
   const pairing = (await (await fetch(`${base}/agent/pairing/start`, json({}))).json()) as {
     pairingCode: string;
     deviceId: string;
   };
-  const clientId = await register(base);
+  const clientId = sharedClientId ?? (await register(base));
   const approved = await authorize(base, clientId, pairing.pairingCode);
   assert.equal(approved.status, 302);
   const code = new URL(approved.headers.get("location") ?? "").searchParams.get("code") ?? "";
@@ -240,4 +242,84 @@ test("one device cannot queue unlimited requests or polls", async () => {
 test("only sessions idle past the limit are expired", () => {
   const lastUsed = new Map([["old", 0], ["fresh", 900]]);
   assert.deepEqual(idleSessionIds(lastUsed, 1_000, 500), ["old"]);
+});
+
+function listTools(base: string, accessToken: string, sessionId: string) {
+  return fetch(
+    `${base}/mcp`,
+    json(
+      { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
+      { authorization: `Bearer ${accessToken}`, "mcp-session-id": sessionId, "mcp-protocol-version": "2025-03-26" },
+    ),
+  );
+}
+
+test("a session cannot be used from another device, even with the same client id", async () => {
+  await withRelay(await relayConfig(), async (base) => {
+    const victim = await connect(base);
+    const attacker = await connect(base, victim.clientId);
+    const session = (await initialize(base, victim.tokens.access_token)).headers.get("mcp-session-id") ?? "";
+    assert.equal((await listTools(base, victim.tokens.access_token, session)).status, 200);
+    assert.equal((await listTools(base, attacker.tokens.access_token, session)).status, 403);
+  });
+});
+
+test("one device cannot fill the relay with sessions or push out other people's", async () => {
+  await withRelay(await relayConfig(), async (base) => {
+    const other = await connect(base);
+    const otherSession = (await initialize(base, other.tokens.access_token)).headers.get("mcp-session-id") ?? "";
+    const { tokens } = await connect(base);
+    const sessions: string[] = [];
+    for (let i = 0; i < 60; i += 1) {
+      const response = await initialize(base, tokens.access_token);
+      assert.equal(response.status, 200);
+      sessions.push(response.headers.get("mcp-session-id") ?? "");
+      await response.text();
+    }
+    assert.equal((await initialize(base, tokens.access_token)).status, 429);
+    const open = await Promise.all(sessions.map(async (id) => (await listTools(base, tokens.access_token, id)).status));
+    assert.deepEqual(open, [...Array(44).fill(404), ...Array(16).fill(200)]);
+    assert.equal((await listTools(base, other.tokens.access_token, otherSession)).status, 200);
+  });
+});
+
+test("the total session limit closes the least recently used ones", () => {
+  const sessions = ["a", "b", "c"].map((id, i) => ({ id, owner: id, usedAt: i === 0 ? 9 : 1 }));
+  assert.deepEqual(sessionsOverLimit(sessions, 16, 2), ["b"]);
+});
+
+test("strangers cannot store clients without registering, or store large ones", async () => {
+  await withRelay(await relayConfig(), async (base, store) => {
+    const id = "codexbridge-00000000-0000-4000-8000-000000000001";
+    assert.equal((await authorize(base, id, "WRONGCDE")).status, 400);
+    assert.equal(store.getOAuthClient(id), undefined);
+    const large = { client_name: "x".repeat(5000), redirect_uris: [REDIRECT], token_endpoint_auth_method: "none" };
+    assert.equal((await fetch(`${base}/register`, json(large))).status, 400);
+    const started = await fetch(`${base}/agent/pairing/start`, json({ deviceName: "n".repeat(5000) }));
+    const { deviceId } = (await started.json()) as { deviceId: string };
+    assert.equal(store.getDevice(deviceId)?.name?.length, 80);
+  });
+});
+
+test("the clean-up removes unfinished pairings and keeps paired devices", async () => {
+  await withRelay(await relayConfig(), async (base, store) => {
+    const paired = await connect(base);
+    const unusedClient = await register(base);
+    const pending = (await (await fetch(`${base}/agent/pairing/start`, json({}))).json()) as { deviceId: string };
+    store.purgeAbandoned();
+    assert.ok(store.getDevice(pending.deviceId));
+    store.purgeAbandoned(new Date(Date.now() + 60_000).toISOString());
+    assert.equal(store.getDevice(pending.deviceId), undefined);
+    assert.equal(store.getOAuthClient(unusedClient), undefined);
+    assert.ok(store.getDevice(paired.deviceId));
+    assert.ok(store.getOAuthClient(paired.clientId));
+    assert.equal((await initialize(base, paired.tokens.access_token)).status, 200);
+  });
+});
+
+test("a relay never offers tools that act on its own machine", async () => {
+  const config = await relayConfig({ sessionMcpEnabled: true });
+  const store = new CodexBridgeStore(config.stateDir);
+  assert.equal(effectiveSessionMcpEnabled(config, store), false);
+  store.close();
 });

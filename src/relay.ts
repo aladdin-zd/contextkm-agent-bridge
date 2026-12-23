@@ -206,7 +206,7 @@ export function registerRelayAgentRoutes(
     const pairing = store.startDevicePairing({
       codeHash: hashToken(pairingCode),
       tokenHash: hashToken(deviceToken),
-      deviceName: typeof req.body?.deviceName === "string" ? req.body.deviceName : deviceName(),
+      deviceName: (typeof req.body?.deviceName === "string" ? req.body.deviceName : deviceName()).slice(0, 80),
       expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
     });
     res.json({

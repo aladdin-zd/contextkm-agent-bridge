@@ -67,12 +67,16 @@ class InMemoryTokenStore implements OAuthTokenPersistence {
 type OAuthClientPersistence = Partial<OAuthTokenPersistence> & {
   getOAuthClient(clientId: string): OAuthClientInformationFull | undefined;
   saveOAuthClient(client: OAuthClientInformationFull): void;
+  markOAuthClientApproved?(clientId: string): void;
   completeDevicePairing?(codeHash: string): BridgeDeviceRecord;
   getDevice?(id: string): BridgeDeviceRecord | undefined;
   addAuditEvent?(input: { userId?: string | null; deviceId?: string | null; event: string; payload: unknown }): void;
 };
 
 type AuthLogger = (event: string, fields: Record<string, unknown>) => void;
+
+const MAX_CACHED_CLIENTS = 1000;
+const MAX_CLIENT_BYTES = 4096;
 
 export class InMemoryClientStore implements OAuthRegisteredClientsStore {
   private readonly clients = new Map<string, OAuthClientInformationFull>();
@@ -91,7 +95,7 @@ export class InMemoryClientStore implements OAuthRegisteredClientsStore {
     }
     const persisted = this.persistence?.getOAuthClient(clientId);
     if (persisted) {
-      this.clients.set(clientId, persisted);
+      this.remember(persisted);
       this.log("oauth_client_lookup", { clientId, found: true, source: "sqlite" });
       return persisted;
     }
@@ -99,8 +103,15 @@ export class InMemoryClientStore implements OAuthRegisteredClientsStore {
     return undefined;
   }
 
+  private remember(client: OAuthClientInformationFull): void {
+    this.clients.set(client.client_id, client);
+    // Saved clients can be read again, so the cache may forget the oldest ones.
+    const oldest = this.clients.keys().next().value;
+    if (this.persistence && this.clients.size > MAX_CACHED_CLIENTS && oldest) this.clients.delete(oldest);
+  }
+
   trustLegacyClient(clientId: string, redirectUri: string): OAuthClientInformationFull | undefined {
-    if (!/^codexbridge-[0-9a-f-]{36}$/i.test(clientId)) return undefined;
+    if (!/^codexbridge-[0-9a-f-]{36}$/i.test(clientId) || redirectUri.length > 512) return undefined;
     if (!redirectHostAllowed(redirectUri, this.allowedRedirectHosts)) return undefined;
     const existing = this.getClient(clientId);
     if (existing) return existing;
@@ -114,7 +125,7 @@ export class InMemoryClientStore implements OAuthRegisteredClientsStore {
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
     };
-    this.clients.set(client.client_id, client);
+    this.remember(client);
     this.persistence?.saveOAuthClient(client);
     this.log("oauth_legacy_client_trusted", {
       clientId: client.client_id,
@@ -127,6 +138,10 @@ export class InMemoryClientStore implements OAuthRegisteredClientsStore {
     if (!client.redirect_uris.every((uri) => redirectHostAllowed(uri, this.allowedRedirectHosts))) {
       throw new InvalidRequestError("Client redirect_uri is not allowed for this MCP server");
     }
+    // Anyone may register, so what one registration can store is limited.
+    if (Buffer.byteLength(JSON.stringify(client)) > MAX_CLIENT_BYTES) {
+      throw new InvalidRequestError("Client registration is too large");
+    }
     const now = Math.floor(Date.now() / 1000);
     const registered: OAuthClientInformationFull = {
       ...client,
@@ -136,7 +151,7 @@ export class InMemoryClientStore implements OAuthRegisteredClientsStore {
       grant_types: client.grant_types ?? ["authorization_code", "refresh_token"],
       response_types: client.response_types ?? ["code"],
     };
-    this.clients.set(registered.client_id, registered);
+    this.remember(registered);
     this.persistence?.saveOAuthClient(registered);
     this.log("oauth_client_registered", {
       clientId: registered.client_id,
@@ -251,6 +266,8 @@ export class SingleUserOAuthProvider implements OAuthServerProvider {
         }));
       return;
     }
+    this.persistence?.markOAuthClientApproved?.(client.client_id);
+    for (const [key, record] of this.codes) if (record.expiresAtMs < Date.now()) this.codes.delete(key);
     const code = `code-${randomUUID()}`;
     this.codes.set(code, {
       clientId: client.client_id,

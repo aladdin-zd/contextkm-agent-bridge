@@ -151,6 +151,34 @@ export function createMcpServer(context: ServerContext): McpServer {
 /** Clients re-open an expired session on their own, as they do after a restart. */
 const SESSION_IDLE_MS = 4 * 60 * 60_000;
 
+/** One session costs about 170 KB, and anyone can pair a device of their own. */
+const MAX_SESSIONS_PER_OWNER = 16;
+const MAX_SESSIONS = 1000;
+
+type SessionOwner = { clientId?: string; userId?: string; deviceId?: string };
+
+/** The least recently used session ids to close so that both limits hold. */
+export function sessionsOverLimit(
+  sessions: Array<{ id: string; owner: string; usedAt: number }>,
+  maxPerOwner = MAX_SESSIONS_PER_OWNER,
+  maxTotal = MAX_SESSIONS,
+): string[] {
+  const perOwner = new Map<string, number>();
+  const closing: string[] = [];
+  let kept = 0;
+  // Newest first. Reversing before the stable sort makes the later of two equal times win.
+  for (const { id, owner } of [...sessions].reverse().sort((a, b) => b.usedAt - a.usedAt)) {
+    const count = perOwner.get(owner) ?? 0;
+    if (count >= maxPerOwner || kept >= maxTotal) {
+      closing.push(id);
+      continue;
+    }
+    perOwner.set(owner, count + 1);
+    kept += 1;
+  }
+  return closing;
+}
+
 /** Ids of sessions that were last used more than idleMs ago. */
 export function idleSessionIds(lastUsed: Map<string, number>, now: number, idleMs = SESSION_IDLE_MS): string[] {
   return [...lastUsed].filter(([, usedAt]) => now - usedAt > idleMs).map(([id]) => id);
@@ -193,8 +221,8 @@ export function createServer(config: AppConfig = loadConfig()) {
     : undefined;
   const localPublicTools = createLocalPublicToolExecutor({ config, workspaces, tasks });
   const transports = new Map<string, StreamableHTTPServerTransport>();
-  // OAuth client that opened each MCP session; a session may only be used with that client's tokens.
-  const sessionClients = new Map<string, string | undefined>();
+  // Who opened each MCP session. Client ids are public, so the user and device must match as well.
+  const sessionOwners = new Map<string, SessionOwner>();
   const sessionLastUsed = new Map<string, number>();
   setInterval(() => {
     for (const id of idleSessionIds(sessionLastUsed, Date.now())) {
@@ -202,6 +230,23 @@ export function createServer(config: AppConfig = loadConfig()) {
       void transports.get(id)?.close();
     }
   }, 10 * 60_000).unref();
+  const sessionInitLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => ownerKey(sessionOwner(req)),
+    message: { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many new MCP sessions. Wait a minute." } },
+  });
+  if (config.bridgeMode === "relay") {
+    store.purgeAbandoned();
+    setInterval(() => store.purgeAbandoned(), 60 * 60_000).unref();
+    if (!clientIpHeader && !isLoopbackUrl(config.publicBaseUrl)) {
+      console.warn(
+        "CODEXBRIDGE_CLIENT_IP_HEADER is not set. Behind a CDN, all visitors then share the same rate limits; see docs/self-hosting.md.",
+      );
+    }
+  }
   const startedAt = new Date();
 
   app.use((req, res, next) => {
@@ -270,7 +315,7 @@ export function createServer(config: AppConfig = loadConfig()) {
               event: "oauth_authorize_params",
               method: req.method,
               clientId,
-              redirectUri,
+              redirectUri: redirectUri?.slice(0, 512),
               responseType: stringField(values, "response_type"),
               codeChallenge: stringField(values, "code_challenge"),
               codeChallengeMethod: stringField(values, "code_challenge_method"),
@@ -280,7 +325,8 @@ export function createServer(config: AppConfig = loadConfig()) {
             }),
           );
         }
-        if (clientId && redirectUri) {
+        // Saves a client without a login, so a relay that strangers can reach must not do it.
+        if (clientId && redirectUri && config.bridgeMode !== "relay") {
           oauthProvider.trustLegacyClient(clientId, redirectUri);
         }
       }
@@ -400,28 +446,42 @@ export function createServer(config: AppConfig = loadConfig()) {
     let transport: StreamableHTTPServerTransport | undefined;
     if (sessionId) {
       transport = transports.get(sessionId);
-      if (transport) sessionLastUsed.set(sessionId, Date.now());
       if (!transport) {
         sendJsonRpcError(res, 404, -32000, "Unknown MCP session");
         return;
       }
-      if (req.auth && sessionClients.get(sessionId) !== req.auth.clientId) {
+      if (req.auth && ownerKey(sessionOwners.get(sessionId) ?? {}) !== ownerKey(sessionOwner(req))) {
         sendJsonRpcError(res, 403, -32001, "MCP session belongs to a different client");
         return;
       }
+      sessionLastUsed.set(sessionId, Date.now());
     } else if (initializeRequest) {
+      if (req.auth) {
+        let allowed = false;
+        await sessionInitLimit(req, res, () => {
+          allowed = true;
+        });
+        if (!allowed) return;
+      }
       transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         onsessioninitialized: (newSessionId) => {
           if (transport) transports.set(newSessionId, transport);
-          sessionClients.set(newSessionId, req.auth?.clientId);
+          sessionOwners.set(newSessionId, sessionOwner(req));
           sessionLastUsed.set(newSessionId, Date.now());
+          const open = [...sessionOwners].map(([id, owner]) => ({
+            id,
+            // Count by device: its owner can register any number of client ids.
+            owner: owner.deviceId ?? owner.clientId ?? "",
+            usedAt: sessionLastUsed.get(id) ?? 0,
+          }));
+          for (const id of sessionsOverLimit(open)) void transports.get(id)?.close();
         },
       });
       transport.onclose = () => {
         if (transport?.sessionId) {
           transports.delete(transport.sessionId);
-          sessionClients.delete(transport.sessionId);
+          sessionOwners.delete(transport.sessionId);
           sessionLastUsed.delete(transport.sessionId);
         }
       };
@@ -516,6 +576,14 @@ function principalFromAuth(req: express.Request): BridgePrincipal | undefined {
   const extra = (req.auth as { extra?: { userId?: unknown; deviceId?: unknown } } | undefined)?.extra;
   if (typeof extra?.userId !== "string" || typeof extra.deviceId !== "string") return undefined;
   return { userId: extra.userId, deviceId: extra.deviceId };
+}
+
+function sessionOwner(req: express.Request): SessionOwner {
+  return { clientId: req.auth?.clientId, ...principalFromAuth(req) };
+}
+
+function ownerKey(owner: SessionOwner): string {
+  return JSON.stringify([owner.clientId ?? null, owner.userId ?? null, owner.deviceId ?? null]);
 }
 
 async function isMainModule(): Promise<boolean> {
