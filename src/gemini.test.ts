@@ -8,6 +8,7 @@ import { join } from "node:path";
 import type { AppConfig, GoogleClientsMode } from "./config.js";
 import { createServer } from "./server.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
+import { freePort } from "./testing/free_port.js";
 
 const GEMINI_REDIRECT = "https://oauth-redirect.googleusercontent.com/r/test-gemini-app";
 const CHATGPT_REDIRECT = "https://chatgpt.com/aip/oauth/callback";
@@ -68,7 +69,7 @@ async function makeConfig(googleClients?: GoogleClientsMode): Promise<AppConfig>
 
 async function withServer(config: AppConfig, fn: (base: string) => Promise<void>) {
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
     const address = listener.address() as AddressInfo;

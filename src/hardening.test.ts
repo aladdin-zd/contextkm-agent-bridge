@@ -9,6 +9,7 @@ import type { AppConfig } from "./config.js";
 import { randomPairingCode, RelayBroker } from "./relay.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
 import { createServer, idleSessionIds } from "./server.js";
+import { freePort } from "./testing/free_port.js";
 
 const REDIRECT = "https://chatgpt.com/aip/oauth/callback";
 const RESOURCE = "http://127.0.0.1:7677/mcp";
@@ -68,7 +69,7 @@ async function withRelay<T>(
   run: (base: string, store: ReturnType<typeof createServer>["store"]) => Promise<T>,
 ): Promise<T> {
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
   await new Promise<void>((resolve) => listener.once("listening", resolve));
   try {
     return await run(`http://127.0.0.1:${(listener.address() as AddressInfo).port}`, store);

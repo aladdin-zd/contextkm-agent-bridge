@@ -8,6 +8,7 @@ import type { AppConfig } from "./config.js";
 import { createServer } from "./server.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
 import { SESSION_MCP_FLAG } from "./runtime_flags.js";
+import { freePort } from "./testing/free_port.js";
 
 const appDefaults = {
   appName: "ContextKM Agent Bridge",
@@ -61,7 +62,7 @@ test("tunnel auth mode accepts MCP initialize without bearer token", async () =>
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -129,7 +130,7 @@ test("oauth accepts configured tunnel resource alias during authorization", asyn
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -197,7 +198,7 @@ test("oauth recovers cached legacy codexbridge client ids", async () => {
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -252,7 +253,7 @@ test("relay device pairing activates through OAuth approval", async () => {
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -393,7 +394,7 @@ test("oauth can trust tunneled MCP initialize without bearer token", async () =>
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -455,7 +456,7 @@ test("dashboard exposes local control center and status APIs", async () => {
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -700,7 +701,7 @@ test("dashboard hosted pairing creates a code for the hosted ChatGPT resource", 
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
   const previousLaunch = process.env.CODEXBRIDGE_DASHBOARD_LAUNCH_HOSTED_AGENT;
   process.env.CODEXBRIDGE_DASHBOARD_LAUNCH_HOSTED_AGENT = "0";
 
@@ -816,7 +817,7 @@ test("public review mode exposes task tools but hides exact-session tools", asyn
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -894,7 +895,7 @@ test("owner can toggle exact-session MCP tools for new MCP sessions", async () =
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   async function listToolText(base: string): Promise<string> {
     const initialize = await fetch(`${base}/mcp`, {
@@ -983,7 +984,7 @@ test("debug tools reports direct file tools when enabled", async () => {
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -1034,7 +1035,7 @@ test("shell tool runs a bounded command inside an exposed workspace when enabled
   };
   const { app, store } = createServer(config);
   store.upsertFolderPermission({ path: root, canView: true, canEdit: true, canDelete: false });
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
 
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
@@ -1195,7 +1196,7 @@ test("hosted relay hides dashboard, debug tools and health details", async () =>
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
     const base = `http://127.0.0.1:${(listener.address() as AddressInfo).port}`;
@@ -1241,7 +1242,7 @@ test("local dashboard API rejects cross-site and non-JSON writes", async () => {
     logRequests: false,
   };
   const { app, store } = createServer(config);
-  const listener = app.listen(0, "127.0.0.1");
+  const listener = app.listen(await freePort(), "127.0.0.1");
   try {
     await new Promise<void>((resolve) => listener.once("listening", resolve));
     const base = `http://127.0.0.1:${(listener.address() as AddressInfo).port}`;
