@@ -1,0 +1,22 @@
+[Unit]
+Description=ContextKM Agent Bridge MCP Relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/contextkm-agent-bridge/app
+EnvironmentFile=/etc/contextkm-agent-bridge.env
+ExecStart=/usr/bin/node dist/cli.js serve
+Restart=on-failure
+RestartSec=5
+User=contextkm-agent-bridge
+Group=contextkm-agent-bridge
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/contextkm-agent-bridge
+
+[Install]
+WantedBy=multi-user.target

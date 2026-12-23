@@ -1,0 +1,61 @@
+{
+  "name": "codexbridge-mcp",
+  "version": "0.1.0",
+  "description": "Let ChatGPT and Gemini work with folders on your PC that you choose, through an MCP relay.",
+  "type": "module",
+  "homepage": "https://github.com/aladdin-zd/contextkm-agent-bridge#readme",
+  "keywords": [
+    "mcp",
+    "chatgpt",
+    "gemini",
+    "codex",
+    "local-files",
+    "agent-bridge"
+  ],
+  "bin": {
+    "codexbridge": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "deploy",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx src/cli.ts",
+    "start": "node dist/cli.js serve",
+    "pack:runtime": "npm run build && npm pack --pack-destination .runtime",
+    "rust:build": "cargo build --release",
+    "rust:check": "cargo check",
+    "rust:test": "cargo test",
+    "rust:tui": "cargo run -- tui",
+    "rust:agent": "cargo run -- agent --relay-url https://agent.contextkm.com",
+    "rust:self-test": "cargo run -- self-test",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test src/**/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "better-sqlite3": "^12.2.0",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.14",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20.12 <27"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aladdin-zd/contextkm-agent-bridge.git"
+  },
+  "author": "Codreo Technologies (https://codreo.tech)"
+}

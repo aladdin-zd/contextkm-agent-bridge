@@ -1,0 +1,121 @@
+# ContextKM Agent Bridge
+
+<img src="docs/images/logo.svg" alt="" width="96" align="right">
+
+**Let ChatGPT and Gemini, in the browser, work with folders on your PC that you choose.**
+
+Pick a folder, tick what the AI may do there, and enter a pairing code. No port
+forwarding, no uploads, no API key. Everything you did not tick stays off.
+
+> Beta. Windows only for now. MIT licensed. Made by [Codreo Technologies](https://codreo.tech).
+
+![Control panel: connection status, pairing code and shared folders](docs/images/panel-overview.png)
+
+## What you can ask
+
+- "Read the notes in `Documents\notes` and write a summary into a new file."
+- "Look through my `api` folder and explain how login works."
+- "Fix the broken link on the home page in `website`." (needs *Edit*)
+
+## You set the access, folder by folder
+
+| Level | What the AI can do in that folder |
+| --- | --- |
+| *(nothing)* | The folder is invisible. This is the default for everything. |
+| **View** | List, read and search files |
+| **Create** | Also add new `.md` / `.txt` files. Existing files are never changed. |
+| **Edit** | Also change files |
+| **Delete** | Let shell commands and Codex tasks delete files. There is no separate delete tool. |
+| **Shell** | Also run commands. **These run with your full Windows rights and can reach outside the folder.** |
+
+![Folders tab: each folder with its access level](docs/images/panel-folders.png)
+
+The nearest rule wins, so you can share a folder and block one subfolder inside
+it. Files that look like secrets (`.env`, private keys, `.ssh`, `*token*`, ...)
+are refused by the file tools even in shared folders.
+
+Gemini gets *View* and *Create* at most. ChatGPT can use every level you grant.
+
+## Get started
+
+1. **Get the app.** Download the zip from [Releases](../../releases), unpack it
+   and run `codexbridge.exe`. It is not code-signed yet, so Windows SmartScreen
+   will warn you; you can [build it yourself](#build-from-source) instead.
+2. **Choose folders.** The control panel opens in your browser. Go to
+   **Folders → + Add folder**, pick a folder and tick what the AI may do there.
+   **Set access** changes it later.
+3. **Connect your AI.** Add this address as a custom app / connector:
+
+   ```text
+   https://agent.contextkm.com/mcp
+   ```
+
+   - **Gemini:** <https://gemini.google.com/devmode>
+   - **ChatGPT:** turn on developer mode in the app/connector settings, then add
+     a custom connector. This depends on your plan.
+4. **Pair.** Press **Create pairing code** on the panel's Overview tab and enter
+   the code on the page that opens.
+
+Keep the console window open while you use it. Closing it disconnects the AI
+from your PC.
+
+## How it works
+
+```text
+ChatGPT / Gemini  ──MCP + OAuth──▶  relay  ◀──polls over HTTPS──  codexbridge.exe on your PC
+                                                                  checks every request against
+                                                                  your folder rules
+```
+
+Your PC only makes outgoing connections; nothing listens on your network. The
+control panel answers only on `127.0.0.1`. The folder rules live and are checked
+on your PC, not on the relay.
+
+- `rust/` is the Windows app: control panel, folder rules and file tools.
+- `src/` is the relay: MCP server, OAuth and pairing (TypeScript).
+
+## Before you trust it
+
+- **The relay can see what passes through it.** Files the AI reads and commands
+  it runs travel through the relay in readable form on their way to OpenAI or
+  Google. It does not store file contents, but you are trusting whoever runs it.
+  If that is not OK for your files, [run your own relay](docs/self-hosting.md).
+- **An AI can be tricked by text it reads.** A malicious file or web page can
+  contain instructions aimed at the AI. Share narrow folders, prefer *View* or
+  *Create*, keep backups, and enable *Shell* only if you accept the risk above.
+- **Never share a pairing code**, and never enter one that someone sent you.
+- The public relay is a free beta with no uptime promise.
+
+Found a vulnerability? See [SECURITY.md](SECURITY.md).
+
+## Build from source
+
+You need [Rust](https://rustup.rs) on Windows.
+
+```powershell
+cargo build --release
+.\START_CODEXBRIDGE.bat
+```
+
+To work on the relay you also need Node.js 20.12 or newer:
+
+```powershell
+npm install
+npm test
+cargo test
+```
+
+More: [command line and terminal UI](docs/rust-local-cli.md) ·
+[run your own relay](docs/self-hosting.md)
+
+## Optional: hand tasks to Codex
+
+If the [Codex CLI](https://github.com/openai/codex) is installed and signed in,
+ChatGPT can also give it whole coding tasks. Each task runs in its own Git
+worktree, waits for your approval on the PC, and changes your project only after
+you apply the result.
+
+## License
+
+[MIT](LICENSE), © 2026 [Codreo Technologies](https://codreo.tech). This is an
+independent project, not affiliated with or endorsed by OpenAI or Google. ChatGPT, Codex and Gemini are trademarks of their owners.

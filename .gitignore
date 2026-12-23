@@ -1,0 +1,22 @@
+node_modules/
+dist/
+target/
+.runtime/
+.claude/
+
+# Secrets and local state
+.env
+.env.*
+!.env.example
+auth.json
+owner-token.txt
+*.sqlite
+*.sqlite-*
+*.log
+
+# Archives and installers
+*.tgz
+*.zip
+*.rar
+
+.DS_Store
