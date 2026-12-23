@@ -836,9 +836,11 @@ mod tests {
     #[test]
     fn new_root_must_be_a_real_folder_outside_existing_roots_and_own_dirs() {
         let temp = tempfile::tempdir().unwrap();
-        let existing = temp.path().join("existing");
-        let other = temp.path().join("other");
-        let own = temp.path().join("bridge-own");
+        // The temp folder can be a short 8.3 path, which is refused like a link.
+        let base = paths::real_path(temp.path());
+        let existing = base.join("existing");
+        let other = base.join("other");
+        let own = base.join("bridge-own");
         for dir in [&existing, &other, &own.join("state")] {
             fs::create_dir_all(dir).unwrap();
         }
@@ -852,7 +854,7 @@ mod tests {
         assert!(validate_new_root(&config, &other.join("missing").to_string_lossy()).is_err(), "missing");
         assert!(validate_new_root(&config, "relative/path").is_err(), "relative");
         assert!(validate_new_root(&config, &own.join("state").to_string_lossy()).is_err(), "inside own dirs");
-        assert!(validate_new_root(&config, &temp.path().to_string_lossy()).is_err(), "contains own dirs");
+        assert!(validate_new_root(&config, &base.to_string_lossy()).is_err(), "contains own dirs");
         let drive = if cfg!(windows) { "C:\\" } else { "/" };
         assert!(validate_new_root(&config, drive).is_err(), "whole drive");
     }
