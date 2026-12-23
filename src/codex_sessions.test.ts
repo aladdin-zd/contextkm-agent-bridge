@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AppConfig } from "./config.js";
 import { CodexSessionService, defaultResumeArgs } from "./codex_sessions.js";
 import { CodexBridgeStore } from "./db.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
+import { tempDir } from "./testing/temp_dir.js";
 
 const SESSION_ID = "019eda3e-3529-75b0-81bb-d7eda1fa4f1e";
 
@@ -28,9 +28,9 @@ test("default Codex resume command keeps exec options before resume subcommand",
 });
 
 test("approved Codex session reads only redacted visible turns", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const codexHome = await mkdtemp(join(tmpdir(), "codexbridge-codex-home-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const codexHome = await tempDir("codexbridge-codex-home-");
   await writeFixtureSession(codexHome, root, SESSION_ID);
   const store = new CodexBridgeStore(stateDir);
   const service = new CodexSessionService(testConfig(root, stateDir), store, { codexHome });
@@ -54,9 +54,9 @@ test("approved Codex session reads only redacted visible turns", async () => {
 });
 
 test("unapproved Codex sessions are denied through approved read path", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const codexHome = await mkdtemp(join(tmpdir(), "codexbridge-codex-home-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const codexHome = await tempDir("codexbridge-codex-home-");
   await writeFixtureSession(codexHome, root, SESSION_ID);
   const store = new CodexBridgeStore(stateDir);
   const service = new CodexSessionService(testConfig(root, stateDir), store, { codexHome });
@@ -71,10 +71,10 @@ test("unapproved Codex sessions are denied through approved read path", async ()
 });
 
 test("Codex session approval rejects cwd outside allowed roots", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const outside = await mkdtemp(join(tmpdir(), "codexbridge-outside-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const codexHome = await mkdtemp(join(tmpdir(), "codexbridge-codex-home-"));
+  const root = await tempDir("codexbridge-root-");
+  const outside = await tempDir("codexbridge-outside-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const codexHome = await tempDir("codexbridge-codex-home-");
   await writeFixtureSession(codexHome, outside, SESSION_ID);
   const store = new CodexBridgeStore(stateDir);
   const service = new CodexSessionService(testConfig(root, stateDir), store, { codexHome });
@@ -88,9 +88,9 @@ test("Codex session approval rejects cwd outside allowed roots", async () => {
 });
 
 test("Codex session approval allows managed worktree cwd", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const codexHome = await mkdtemp(join(tmpdir(), "codexbridge-codex-home-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const codexHome = await tempDir("codexbridge-codex-home-");
   const config = testConfig(root, stateDir);
   const worktreeCwd = join(config.worktreeRoot, "repo-task-worktree");
   await writeFixtureSession(codexHome, worktreeCwd, SESSION_ID);
@@ -106,9 +106,9 @@ test("Codex session approval allows managed worktree cwd", async () => {
 });
 
 test("Codex session continuation run uses fake resume command and reaches review", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const codexHome = await mkdtemp(join(tmpdir(), "codexbridge-codex-home-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const codexHome = await tempDir("codexbridge-codex-home-");
   await writeFixtureSession(codexHome, root, SESSION_ID);
   const fakeRunner = join(stateDir, "fake-codex.cjs");
   await writeFile(

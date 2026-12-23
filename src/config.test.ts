@@ -1,13 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "./config.js";
+import { tempDir } from "./testing/temp_dir.js";
 
 test("config loads from env with required owner token and Windows-safe roots", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-config-root-"));
-  const state = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
+  const root = await tempDir("codexbridge-config-root-");
+  const state = await tempDir("codexbridge-state-");
   const config = loadConfig({
     CODEXBRIDGE_CONFIG_DIR: state,
     CODEXBRIDGE_OWNER_TOKEN: "1234567890123456",
@@ -37,7 +36,7 @@ test("config loads from env with required owner token and Windows-safe roots", a
 });
 
 test("config rejects missing owner token", async () => {
-  const state = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
+  const state = await tempDir("codexbridge-state-");
   assert.throws(
     () =>
       loadConfig({
@@ -48,8 +47,8 @@ test("config rejects missing owner token", async () => {
 });
 
 test("hosted agent config can load without owner token", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-config-root-"));
-  const state = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
+  const root = await tempDir("codexbridge-config-root-");
+  const state = await tempDir("codexbridge-state-");
   const config = loadConfig(
     {
       CODEXBRIDGE_CONFIG_DIR: state,
@@ -66,8 +65,8 @@ test("hosted agent config can load without owner token", async () => {
 });
 
 test("tunnel auth mode does not require owner token", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-config-root-"));
-  const state = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
+  const root = await tempDir("codexbridge-config-root-");
+  const state = await tempDir("codexbridge-state-");
   const config = loadConfig({
     CODEXBRIDGE_CONFIG_DIR: state,
     CODEXBRIDGE_AUTH_MODE: "tunnel",
@@ -80,8 +79,8 @@ test("tunnel auth mode does not require owner token", async () => {
 });
 
 test("public review mode disables session MCP tools by default", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-config-root-"));
-  const state = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
+  const root = await tempDir("codexbridge-config-root-");
+  const state = await tempDir("codexbridge-state-");
   const config = loadConfig({
     CODEXBRIDGE_CONFIG_DIR: state,
     CODEXBRIDGE_OWNER_TOKEN: "1234567890123456",

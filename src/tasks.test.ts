@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { AppConfig } from "./config.js";
@@ -13,13 +12,14 @@ import { LOCAL_APPROVAL_FLAG } from "./runtime_flags.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
 import { TaskService } from "./tasks.js";
 import { WorkspaceService } from "./workspaces.js";
+import { tempDir } from "./testing/temp_dir.js";
 
 const execFileAsync = promisify(execFile);
 
 test("mock delegated task reaches review and exposes a diff", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-repo-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-repo-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   await writeFile(join(root, "README.md"), "# Demo\n", "utf8");
   await git(root, ["init"]);
   await git(root, ["add", "README.md"]);
@@ -52,9 +52,9 @@ test("mock delegated task reaches review and exposes a diff", async () => {
 });
 
 test("reviewed task changes can be applied back to the source checkout", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-repo-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-repo-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   await writeFile(join(root, "README.md"), "# Demo\n", "utf8");
   await git(root, ["init"]);
   await git(root, ["add", "README.md"]);
@@ -89,9 +89,9 @@ test("reviewed task changes can be applied back to the source checkout", async (
 });
 
 test("task waits for local approval before runner starts", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-repo-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-repo-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   await writeFile(join(root, "README.md"), "# Demo\n", "utf8");
   await git(root, ["init"]);
   await git(root, ["add", "README.md"]);
@@ -121,9 +121,9 @@ test("task waits for local approval before runner starts", async () => {
 });
 
 test("runtime approval mode can auto-start tasks without local approval", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-repo-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-repo-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   await writeFile(join(root, "README.md"), "# Demo\n", "utf8");
   await git(root, ["init"]);
   await git(root, ["add", "README.md"]);
@@ -154,9 +154,9 @@ test("runtime approval mode can auto-start tasks without local approval", async 
 });
 
 test("public read-only tools deny secret paths and redact returned text", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   await writeFile(join(root, ".env"), "OPENAI_API_KEY=sk-proj-secretsecretsecretsecret\n", "utf8");
   await writeFile(join(root, "notes.txt"), "hello password=supersecret12345\n", "utf8");
 
@@ -183,9 +183,9 @@ test("public read-only tools deny secret paths and redact returned text", async 
 });
 
 test("folder permissions gate workspace exposure and delegated edit tasks", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   await writeFile(join(root, "README.md"), "# Demo\n", "utf8");
   await git(root, ["init"]);
   await git(root, ["add", "README.md"]);

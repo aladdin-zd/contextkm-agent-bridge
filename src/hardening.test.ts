@@ -1,22 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AppConfig } from "./config.js";
 import { randomPairingCode, RelayBroker } from "./relay.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
 import { createServer, idleSessionIds } from "./server.js";
 import { freePort } from "./testing/free_port.js";
+import { tempDir } from "./testing/temp_dir.js";
 
 const REDIRECT = "https://chatgpt.com/aip/oauth/callback";
 const RESOURCE = "http://127.0.0.1:7677/mcp";
 const VERIFIER = "a-test-verifier-that-is-long-enough-for-pkce-0123456789";
 
 async function relayConfig(overrides: Partial<AppConfig> = {}): Promise<AppConfig> {
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
+  const stateDir = await tempDir("codexbridge-state-");
   return {
     appName: "ContextKM Agent Bridge",
     appSlug: "contextkm-agent-bridge",

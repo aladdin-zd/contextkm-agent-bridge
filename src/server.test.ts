@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AppConfig } from "./config.js";
 import { createServer } from "./server.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
 import { SESSION_MCP_FLAG } from "./runtime_flags.js";
 import { freePort } from "./testing/free_port.js";
+import { tempDir } from "./testing/temp_dir.js";
 
 const appDefaults = {
   appName: "ContextKM Agent Bridge",
@@ -36,9 +36,9 @@ const appDefaults = {
 };
 
 test("tunnel auth mode accepts MCP initialize without bearer token", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     host: "127.0.0.1",
@@ -102,9 +102,9 @@ test("tunnel auth mode accepts MCP initialize without bearer token", async () =>
 });
 
 test("oauth accepts configured tunnel resource alias during authorization", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const tunnelResource = "https://tunnel-service.gateway.unified-0.internal.api.openai.org/v1/mcp/tunnel_test";
   const config: AppConfig = {
     ...appDefaults,
@@ -171,9 +171,9 @@ test("oauth accepts configured tunnel resource alias during authorization", asyn
 });
 
 test("oauth recovers cached legacy codexbridge client ids", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     host: "127.0.0.1",
@@ -225,9 +225,9 @@ test("oauth recovers cached legacy codexbridge client ids", async () => {
 });
 
 test("relay device pairing activates through OAuth approval", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     bridgeMode: "relay",
@@ -367,9 +367,9 @@ test("relay device pairing activates through OAuth approval", async () => {
 });
 
 test("oauth can trust tunneled MCP initialize without bearer token", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     host: "127.0.0.1",
@@ -429,9 +429,9 @@ test("oauth can trust tunneled MCP initialize without bearer token", async () =>
 });
 
 test("dashboard exposes local control center and status APIs", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     host: "127.0.0.1",
@@ -673,9 +673,9 @@ test("dashboard exposes local control center and status APIs", async () => {
 });
 
 test("dashboard hosted pairing creates a code for the hosted ChatGPT resource", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     bridgeMode: "relay",
@@ -789,9 +789,9 @@ test("dashboard source rejects replacement characters and common mojibake", asyn
 });
 
 test("public review mode exposes task tools but hides exact-session tools", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     publicReviewMode: true,
@@ -867,9 +867,9 @@ test("public review mode exposes task tools but hides exact-session tools", asyn
 });
 
 test("owner can toggle exact-session MCP tools for new MCP sessions", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     publicReviewMode: true,
@@ -955,9 +955,9 @@ test("owner can toggle exact-session MCP tools for new MCP sessions", async () =
 });
 
 test("debug tools reports direct file tools when enabled", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     publicReviewMode: true,
@@ -1004,9 +1004,9 @@ test("debug tools reports direct file tools when enabled", async () => {
 });
 
 test("shell tool runs a bounded command inside an exposed workspace when enabled", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     publicReviewMode: true,
@@ -1168,9 +1168,9 @@ function parseMcpJson(text: string): {
 }
 
 test("hosted relay hides dashboard, debug tools and health details", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     bridgeMode: "relay",
@@ -1216,9 +1216,9 @@ test("hosted relay hides dashboard, debug tools and health details", async () =>
 });
 
 test("local dashboard API rejects cross-site and non-JSON writes", async () => {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   const config: AppConfig = {
     ...appDefaults,
     host: "127.0.0.1",

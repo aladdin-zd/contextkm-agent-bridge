@@ -2,13 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AppConfig, GoogleClientsMode } from "./config.js";
 import { createServer } from "./server.js";
 import { DEFAULT_SECRET_PATH_DENYLIST } from "./security.js";
 import { freePort } from "./testing/free_port.js";
+import { tempDir } from "./testing/temp_dir.js";
 
 const GEMINI_REDIRECT = "https://oauth-redirect.googleusercontent.com/r/test-gemini-app";
 const CHATGPT_REDIRECT = "https://chatgpt.com/aip/oauth/callback";
@@ -16,9 +15,9 @@ const OWNER_TOKEN = "1234567890123456";
 const WRITE_TOOLS = ["create_task", "replace_in_file", "write_file", "run_shell", "apply_task_changes", "approve_followup", "cancel_task"];
 
 async function makeConfig(googleClients?: GoogleClientsMode): Promise<AppConfig> {
-  const root = await mkdtemp(join(tmpdir(), "codexbridge-root-"));
-  const stateDir = await mkdtemp(join(tmpdir(), "codexbridge-state-"));
-  const worktreeRoot = await mkdtemp(join(tmpdir(), "codexbridge-worktrees-"));
+  const root = await tempDir("codexbridge-root-");
+  const stateDir = await tempDir("codexbridge-state-");
+  const worktreeRoot = await tempDir("codexbridge-worktrees-");
   return {
     appName: "ContextKM Agent Bridge",
     appSlug: "contextkm-agent-bridge",
