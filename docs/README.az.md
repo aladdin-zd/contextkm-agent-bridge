@@ -10,6 +10,22 @@ Qovluq seçin, süni intellektin orada nə edə biləcəyini işarələyin və q
 
 > Beta versiya. Hələlik yalnız Windows üçün. MIT lisenziyası. Hazırlayan: [Codreo Technologies](https://codreo.tech).
 
+## Kod yazan agentinizin limiti bitdi? Brauzerdən davam edin
+
+Claude Code, Codex, Cursor kimi alətlər istifadə limitinə çatanda dayanır. Brauzerdə ChatGPT və ya Gemini də işlədirsinizsə, onu həmin layihə qovluğuna qoşub oradan davam edə bilərsiniz.
+
+| Necə istifadə etmək | İcazə | Nümunə |
+| --- | --- | --- |
+| **İkinci göz** | *View* + *Create* | "`api` qovluğunu təhlükəsizlik problemləri və xətalar üçün yoxla. Tapdıqlarını fayl adı və sətir nömrəsi ilə `audit-1.md` kimi yadda saxla." |
+| **Gözləyərkən plan** | *View* + *Create* | "Layihəni oxu və şifrə bərpası üçün addım-addım planı `plan-reset.md` faylına yaz." |
+| **Əvəzedici proqramçı** (yalnız ChatGPT) | *View* + *Edit* | "`audit-1.md` faylındakı 1-ci və 3-cü problemləri düzəlt." |
+
+*View* + *Create* ilə süni intellekt kodunuzu dəyişə bilmir, yalnız yeni qeydlər əlavə edir. Limitiniz yenilənəndə hesabatı oxuyun və agentinizə deyin: "`audit-1.md` faylındakı hər tapıntını yoxla, həqiqi olanları düzəlt." Hesabatda səhv də ola bilər, ona təklif kimi baxın.
+
+- Yalnız *View* + *Create* ilə hesabat saxlamaq Gemini-də işləyir. ChatGPT-yə hələlik *Edit* lazımdır; yalnız *View* varsa, hesabatı söhbətdə istəyin.
+- *Edit* icazəsi verməzdən əvvəl Git-də commit edin və iki agentin eyni faylları eyni vaxtda dəyişməsinə imkan verməyin.
+- ChatGPT və Gemini-nin də öz limitləri var. Bu tətbiq heç bir limiti artırmır və ondan yan keçmir; sadəcə artıq sizdə olan plandan istifadə etməyə imkan verir.
+
 ## Hər qovluğun icazəsi ayrıdır
 
 | Səviyyə | Süni intellekt həmin qovluqda nə edə bilər |
@@ -21,7 +37,7 @@ Qovluq seçin, süni intellektin orada nə edə biləcəyini işarələyin və q
 | **Delete (silmə)** | Shell əmrlərinə və Codex tapşırıqlarına fayl silməyə icazə verir |
 | **Shell (əmr sətri)** | Əlavə olaraq əmrlər icra edir. **Əmrlər sizin tam Windows səlahiyyətinizlə işləyir və qovluqdan kənara da çıxa bilər.** |
 
-Gemini ən çoxu *View* və *Create* istifadə edə bilər. Məxfi məlumata oxşayan fayllar (`.env`, şəxsi açarlar və s.) fayl alətləri tərəfindən rədd edilir.
+Gemini ən çoxu *View* və *Create* istifadə edə bilər. ChatGPT-yə fayl saxlamaq üçün hələlik *Edit* lazımdır; təkcə *Create* kifayət etmir. Məxfi məlumata oxşayan fayllar (`.env`, şəxsi açarlar və s.) fayl alətləri tərəfindən rədd edilir.
 
 ![](images/panel-folders.png)
 

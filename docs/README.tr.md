@@ -10,6 +10,22 @@ Bir klasör seçin, yapay zekânın orada neler yapabileceğini işaretleyin ve 
 
 > Beta sürüm. Şimdilik yalnızca Windows. MIT lisanslı. Geliştiren: [Codreo Technologies](https://codreo.tech).
 
+## Kodlama aracınızın limiti mi doldu? Tarayıcıdan devam edin
+
+Claude Code, Codex, Cursor gibi araçlar kullanım limitine ulaşınca durur. Tarayıcıda ChatGPT veya Gemini de kullanıyorsanız, onu aynı proje klasörüne bağlayıp oradan devam edebilirsiniz.
+
+| Kullanım | İzin | Örnek |
+| --- | --- | --- |
+| **İkinci bir göz** | *View* + *Create* | "`api` klasörünü güvenlik sorunları ve hatalar için incele. Bulduklarını dosya adı ve satır numarasıyla `audit-1.md` olarak kaydet." |
+| **Beklerken plan** | *View* + *Create* | "Projeyi oku ve şifre sıfırlama özelliği için adım adım planı `plan-reset.md` dosyasına yaz." |
+| **Yedek kodlayıcı** (yalnızca ChatGPT) | *View* + *Edit* | "`audit-1.md` içindeki 1 ve 3 numaralı sorunları düzelt." |
+
+*View* + *Create* ile yapay zekâ kodunuzu değiştiremez, yalnızca yeni not ekleyebilir. Limitiniz yenilenince raporu okuyun ve kodlama aracınıza şunu söyleyin: "`audit-1.md` içindeki her bulguyu kontrol et, gerçek olanları düzelt." Rapor hatalı da olabilir; öneri olarak değerlendirin.
+
+- Yalnızca *View* + *Create* ile rapor kaydetmek Gemini'de çalışır. ChatGPT'de şimdilik *Edit* gerekir; yalnızca *View* varsa raporu sohbette isteyin.
+- *Edit* izni vermeden önce Git'e commit edin ve iki aracın aynı dosyaları aynı anda değiştirmesine izin vermeyin.
+- ChatGPT ve Gemini'nin de kendi limitleri vardır. Bu uygulama hiçbir limiti yükseltmez veya aşmaz; zaten sahip olduğunuz planı kullanmanızı sağlar.
+
 ## Her klasörün izni ayrı
 
 | Düzey | Yapay zekâ o klasörde ne yapabilir |
@@ -21,7 +37,7 @@ Bir klasör seçin, yapay zekânın orada neler yapabileceğini işaretleyin ve 
 | **Delete (silme)** | Kabuk komutlarının ve Codex görevlerinin dosya silmesine izin verir |
 | **Shell (kabuk)** | Ayrıca komut çalıştırır. **Komutlar tüm Windows yetkilerinizle çalışır ve klasörün dışına da erişebilir.** |
 
-Gemini en fazla *View* ve *Create* kullanabilir. Gizli bilgi içeriyor gibi görünen dosyalar (`.env`, özel anahtarlar vb.) dosya araçları tarafından reddedilir.
+Gemini en fazla *View* ve *Create* kullanabilir. ChatGPT'nin dosya kaydetmesi için şimdilik *Edit* gerekir; tek başına *Create* yetmez. Gizli bilgi içeriyor gibi görünen dosyalar (`.env`, özel anahtarlar vb.) dosya araçları tarafından reddedilir.
 
 ![](images/panel-folders.png)
 
