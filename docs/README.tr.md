@@ -22,7 +22,6 @@ Claude Code, Codex, Cursor gibi araçlar kullanım limitine ulaşınca durur. Ta
 
 *View* + *Create* ile yapay zekâ kodunuzu değiştiremez, yalnızca yeni not ekleyebilir. Limitiniz yenilenince raporu okuyun ve kodlama aracınıza şunu söyleyin: "`audit-1.md` içindeki her bulguyu kontrol et, gerçek olanları düzelt." Rapor hatalı da olabilir; öneri olarak değerlendirin.
 
-- Yalnızca *View* + *Create* ile rapor kaydetmek Gemini'de çalışır. ChatGPT'de şimdilik *Edit* gerekir; yalnızca *View* varsa raporu sohbette isteyin.
 - *Edit* izni vermeden önce Git'e commit edin ve iki aracın aynı dosyaları aynı anda değiştirmesine izin vermeyin.
 - ChatGPT ve Gemini'nin de kendi limitleri vardır. Bu uygulama hiçbir limiti yükseltmez veya aşmaz; zaten sahip olduğunuz planı kullanmanızı sağlar.
 
@@ -37,7 +36,7 @@ Claude Code, Codex, Cursor gibi araçlar kullanım limitine ulaşınca durur. Ta
 | **Delete (silme)** | Kabuk komutlarının ve Codex görevlerinin dosya silmesine izin verir |
 | **Shell (kabuk)** | Ayrıca komut çalıştırır. **Komutlar tüm Windows yetkilerinizle çalışır ve klasörün dışına da erişebilir.** |
 
-Gemini en fazla *View* ve *Create* kullanabilir. ChatGPT'nin dosya kaydetmesi için şimdilik *Edit* gerekir; tek başına *Create* yetmez. Gizli bilgi içeriyor gibi görünen dosyalar (`.env`, özel anahtarlar vb.) dosya araçları tarafından reddedilir.
+Gemini en fazla *View* ve *Create* kullanabilir. Gizli bilgi içeriyor gibi görünen dosyalar (`.env`, özel anahtarlar vb.) dosya araçları tarafından reddedilir.
 
 ![](images/panel-folders.png)
 

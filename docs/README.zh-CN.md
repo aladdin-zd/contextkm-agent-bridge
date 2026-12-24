@@ -22,7 +22,6 @@ Claude Code、Codex、Cursor 等工具达到用量上限后就会停下。如果
 
 只有 *View* + *Create* 时，AI 不能改动你的代码，只能新增笔记。额度恢复后，先看一遍报告，再告诉你的编程助手：“逐条核实 `audit-1.md` 里的问题，修复真实存在的。”报告也可能出错，请把它当作建议。
 
-- 只用 *View* + *Create* 保存报告适用于 Gemini。ChatGPT 目前需要 *Edit*；如果只开放 *View*，请让它直接在对话中给出报告。
 - 开放 *Edit* 之前先用 Git 提交，不要让两个助手同时修改相同的文件。
 - ChatGPT 和 Gemini 也有各自的用量上限。本工具不会提高或绕过任何上限，只是让你用上已有的套餐。
 
@@ -37,7 +36,7 @@ Claude Code、Codex、Cursor 等工具达到用量上限后就会停下。如果
 | **Delete（删除）** | 允许 shell 命令和 Codex 任务删除文件 |
 | **Shell（命令行）** | 还可以运行命令。**命令以你的完整 Windows 权限运行，可以访问该文件夹以外的内容。** |
 
-Gemini 最多只能使用 *View* 和 *Create*。ChatGPT 目前需要 *Edit* 才能保存文件，只有 *Create* 还不够。看起来像密钥的文件（`.env`、私钥等）会被文件工具拒绝。
+Gemini 最多只能使用 *View* 和 *Create*。看起来像密钥的文件（`.env`、私钥等）会被文件工具拒绝。
 
 ![](images/panel-folders.png)
 

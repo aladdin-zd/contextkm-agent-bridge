@@ -22,7 +22,6 @@ Claude Code, Codex, Cursor kimi alətlər istifadə limitinə çatanda dayanır.
 
 *View* + *Create* ilə süni intellekt kodunuzu dəyişə bilmir, yalnız yeni qeydlər əlavə edir. Limitiniz yenilənəndə hesabatı oxuyun və agentinizə deyin: "`audit-1.md` faylındakı hər tapıntını yoxla, həqiqi olanları düzəlt." Hesabatda səhv də ola bilər, ona təklif kimi baxın.
 
-- Yalnız *View* + *Create* ilə hesabat saxlamaq Gemini-də işləyir. ChatGPT-yə hələlik *Edit* lazımdır; yalnız *View* varsa, hesabatı söhbətdə istəyin.
 - *Edit* icazəsi verməzdən əvvəl Git-də commit edin və iki agentin eyni faylları eyni vaxtda dəyişməsinə imkan verməyin.
 - ChatGPT və Gemini-nin də öz limitləri var. Bu tətbiq heç bir limiti artırmır və ondan yan keçmir; sadəcə artıq sizdə olan plandan istifadə etməyə imkan verir.
 
@@ -37,7 +36,7 @@ Claude Code, Codex, Cursor kimi alətlər istifadə limitinə çatanda dayanır.
 | **Delete (silmə)** | Shell əmrlərinə və Codex tapşırıqlarına fayl silməyə icazə verir |
 | **Shell (əmr sətri)** | Əlavə olaraq əmrlər icra edir. **Əmrlər sizin tam Windows səlahiyyətinizlə işləyir və qovluqdan kənara da çıxa bilər.** |
 
-Gemini ən çoxu *View* və *Create* istifadə edə bilər. ChatGPT-yə fayl saxlamaq üçün hələlik *Edit* lazımdır; təkcə *Create* kifayət etmir. Məxfi məlumata oxşayan fayllar (`.env`, şəxsi açarlar və s.) fayl alətləri tərəfindən rədd edilir.
+Gemini ən çoxu *View* və *Create* istifadə edə bilər. Məxfi məlumata oxşayan fayllar (`.env`, şəxsi açarlar və s.) fayl alətləri tərəfindən rədd edilir.
 
 ![](images/panel-folders.png)
 

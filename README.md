@@ -38,8 +38,6 @@ When your limit resets, read the report, then tell your coding agent:
 often notices things the first one missed, but it also makes mistakes, so treat
 its report as suggestions.
 
-- Saving a report with only *View* + *Create* works with Gemini. ChatGPT needs
-  *Edit* to save files for now; with *View*, ask it for the report in the chat.
 - Commit to Git before you allow *Edit*, and don't let two agents change the same
   files at the same time.
 - ChatGPT and Gemini have usage limits of their own. This does not raise or
@@ -62,8 +60,7 @@ The nearest rule wins, so you can share a folder and block one subfolder inside
 it. Files that look like secrets (`.env`, private keys, `.ssh`, `*token*`, ...)
 are refused by the file tools even in shared folders.
 
-Gemini gets *View* and *Create* at most. ChatGPT can use the other levels too, but
-for now it needs *Edit* to save any file; *Create* alone is not enough for it yet.
+Gemini gets *View* and *Create* at most. ChatGPT can use every level you grant.
 
 ## Get started
 
