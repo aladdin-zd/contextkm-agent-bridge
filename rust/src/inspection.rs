@@ -89,7 +89,7 @@ pub fn grep_files(
     include: Option<&str>,
     max_results: usize,
     exclude: impl Fn(&Path) -> bool,
-    redact: impl Fn(&str) -> String,
+    redact: impl Fn(&Path, &str) -> String,
 ) -> Result<Vec<String>> {
     let scope = path.unwrap_or(root);
     let include = include.map(glob_matcher).transpose()?;
@@ -112,7 +112,7 @@ pub fn grep_files(
         };
         for (index, line) in content.lines().enumerate() {
             if line.to_ascii_lowercase().contains(&needle) {
-                out.push(format!("{}:{}: {}", rel, index + 1, redact(line)));
+                out.push(format!("{}:{}: {}", rel, index + 1, redact(entry.path(), line)));
                 if out.len() >= max_results {
                     return Ok(out);
                 }

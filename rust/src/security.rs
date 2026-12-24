@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
-use crate::paths::to_posix_relative;
+use crate::{paths::to_posix_relative, redact::Redactor};
 
 pub fn assert_non_secret_path(path: &Path, root: &Path, denylist: &[String]) -> anyhow::Result<()> {
     if is_secret_like_path(path, root, denylist) {
@@ -32,23 +32,23 @@ pub fn is_secret_like_path(path: &Path, root: &Path, denylist: &[String]) -> boo
     matcher.is_match(&rel) || matcher.is_match(base)
 }
 
+/// For text of unknown origin, such as logs and command output.
 pub fn redact_secrets(input: &str) -> String {
-    let mut output = String::with_capacity(input.len());
-    for line in input.lines() {
-        output.push_str(&redact_line(line));
-        output.push('\n');
-    }
-    if !input.ends_with('\n') {
-        output.pop();
-    }
-    output
+    Redactor::for_text().redact(input)
+}
+
+/// For the content of a file: code keeps everything except quoted secrets.
+pub fn redact_file_secrets(path: &Path, input: &str) -> String {
+    Redactor::for_path(path).redact(input)
 }
 
 pub fn sanitize_diff_patch(patch: &str, root: &Path, denylist: &[String]) -> String {
     let mut out = Vec::new();
     let mut in_secret = false;
+    let mut redactor = Redactor::for_text();
     for line in patch.lines() {
         if let Some(path) = diff_path(line) {
+            redactor = Redactor::for_path(&path);
             in_secret = is_secret_like_path(&root.join(path), root, denylist);
             if in_secret {
                 out.push("diff --git [REDACTED_SECRET_FILE]".to_string());
@@ -57,44 +57,10 @@ pub fn sanitize_diff_patch(patch: &str, root: &Path, denylist: &[String]) -> Str
             }
         }
         if !in_secret {
-            out.push(redact_line(line));
+            out.push(redactor.redact_line(line));
         }
     }
     out.join("\n")
-}
-
-fn redact_line(line: &str) -> String {
-    let lowered = line.to_ascii_lowercase();
-    if lowered.contains("bearer ") {
-        return redact_after_keyword(line, "Bearer ");
-    }
-    for marker in [
-        "api_key",
-        "api-key",
-        "access_token",
-        "refresh_token",
-        "secret",
-        "password",
-    ] {
-        if lowered.contains(marker) && (line.contains('=') || line.contains(':')) {
-            if let Some((left, _)) = line.split_once('=') {
-                return format!("{left}=[REDACTED_SECRET]");
-            }
-            if let Some((left, _)) = line.split_once(':') {
-                return format!("{left}: [REDACTED_SECRET]");
-            }
-        }
-    }
-    if line.contains("sk-") && line.len() > 24 {
-        return "[REDACTED_OPENAI_KEY]".into();
-    }
-    line.to_string()
-}
-
-fn redact_after_keyword(line: &str, keyword: &str) -> String {
-    line.find(keyword)
-        .map(|index| format!("{}{}[REDACTED_TOKEN]", &line[..index], keyword))
-        .unwrap_or_else(|| line.to_string())
 }
 
 fn diff_path(line: &str) -> Option<PathBuf> {
@@ -131,5 +97,13 @@ mod tests {
     #[test]
     fn redacts_common_secret_lines() {
         assert!(redact_secrets("OPENAI_API_KEY=sk-test-abcdefghijklmnop").contains("REDACTED"));
+    }
+
+    #[test]
+    fn diffs_follow_the_rule_for_each_file() {
+        let patch = "diff --git a/login.js b/login.js\n+if (user.password === password) {\n+const password = \"hunter2\";\ndiff --git a/app.yml b/app.yml\n+password: hunter2";
+        let out = sanitize_diff_patch(patch, Path::new(r"C:\repo"), &[]);
+        assert!(out.contains("user.password === password"));
+        assert!(!out.contains("hunter2"));
     }
 }

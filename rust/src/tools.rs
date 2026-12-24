@@ -14,7 +14,7 @@ use crate::{
     inspection::{find_files, grep_files, list_directory, read_text_file},
     models::{AgentsFile, OpenWorkspaceResult},
     paths::{assert_allowed_path, normalize_path, resolve_workspace_path},
-    security::{assert_non_secret_path, is_secret_like_path, redact_secrets},
+    security::{assert_non_secret_path, is_secret_like_path, redact_file_secrets, redact_secrets},
     store::Store,
     tasks,
 };
@@ -135,7 +135,8 @@ fn read_file_tool(config: &AppConfig, store: &Store, input: &Value) -> Result<Va
         optional_u64(input, "offset").unwrap_or(0) as usize,
         optional_u64(input, "limit").unwrap_or(400) as usize,
     )?;
-    Ok(json!({ "path": normalize_path(resolved), "content": redact_secrets(&content) }))
+    let content = redact_file_secrets(&resolved, &content);
+    Ok(json!({ "path": normalize_path(resolved), "content": content }))
 }
 
 fn list_tool(config: &AppConfig, store: &Store, input: &Value) -> Result<Value> {
@@ -186,7 +187,7 @@ fn grep_tool(config: &AppConfig, store: &Store, input: &Value) -> Result<Value> 
         optional_string(input, "include").as_deref(),
         optional_u64(input, "maxResults").unwrap_or(100).min(1000) as usize,
         |path| is_secret_like_path(path, &root, &config.secret_path_denylist),
-        redact_secrets,
+        redact_file_secrets,
     )?;
     Ok(json!({ "matches": matches }))
 }
@@ -278,8 +279,9 @@ fn create_file_tool(config: &AppConfig, store: &Store, input: &Value) -> Result<
         .open(&resolved)
         .map_err(|error| match error.kind() {
             std::io::ErrorKind::AlreadyExists => anyhow!(
-                "File already exists: {}. create_file never changes existing files; pick a new name.",
-                resolved.display()
+                "File already exists: {}{}. Nothing was changed. If you saved this file earlier in this conversation, it is already saved: tell the user so. Otherwise pick a new name; create_file never changes existing files.",
+                resolved.display(),
+                last_saved(&resolved)
             ),
             _ => anyhow!("Could not create {}: {error}", resolved.display()),
         })?;
@@ -420,6 +422,18 @@ async fn run_shell_tool(config: &AppConfig, store: &Store, input: &Value) -> Res
         "stderr": redact_secrets(&String::from_utf8_lossy(&err)),
         "outputTruncated": truncated,
     }))
+}
+
+/// Some AI apps run the same request twice. The age of the file lets them see that
+/// the first run already saved it.
+fn last_saved(path: &Path) -> String {
+    fs::metadata(path)
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|time| time.elapsed().ok())
+        .filter(|age| age.as_secs() < 3600)
+        .map(|age| format!(" (saved {} seconds ago)", age.as_secs()))
+        .unwrap_or_default()
 }
 
 fn workspace_path(

@@ -1,6 +1,6 @@
 [package]
 name = "contextkm-agent-bridge-local"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Windows app for ContextKM Agent Bridge: folder access control for ChatGPT and Gemini"
@@ -23,6 +23,7 @@ hex = "0.4"
 keyring = { version = "3", features = ["windows-native", "apple-native", "sync-secret-service"] }
 rand = "0.9"
 ratatui = "0.29"
+regex = "1"
 reqwest = { version = "0.12", features = ["json"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 secrecy = "0.10"

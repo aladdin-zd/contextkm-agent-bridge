@@ -4,6 +4,7 @@ mod inspection;
 mod models;
 mod paths;
 mod relay;
+mod redact;
 mod security;
 mod store;
 mod tasks;

@@ -27,5 +27,9 @@ devices on the public relay.
   folder. It is off by default.
 - The secret-file filter goes by file name. It is a safety net, not a guarantee,
   and shell commands bypass it.
+- Likely secrets inside other files are hidden before the AI sees them. In code
+  files only quoted values next to a name like `password` or `apiKey` and known
+  token formats are hidden, so the AI can still review the code. This is also a
+  safety net: do not share a folder with real secrets in it.
 - Text inside files can try to steer the AI (prompt injection).
 - Other programs running as the same Windows user are trusted.
