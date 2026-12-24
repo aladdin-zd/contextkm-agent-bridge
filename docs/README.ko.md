@@ -4,7 +4,7 @@
 
 ![커버: AI에게 PC 전체가 아니라 폴더 하나만](images/social.png)
 
-**브라우저의 ChatGPT와 Gemini가 내 PC에서 내가 고른 폴더만 사용하게 하세요.**
+**브라우저의 ChatGPT나 Gemini를 내 PC에서, 내가 고른 폴더에서만 일하는 추가 에이전트로 활용하세요.**
 
 폴더를 고르고, AI가 할 수 있는 일을 체크한 다음, 페어링 코드를 입력하면 됩니다. 포트 포워딩도, 업로드도, API 키도 필요 없습니다. 체크하지 않은 것은 모두 꺼져 있습니다.
 
@@ -51,7 +51,7 @@ Gemini는 최대 *View*와 *Create*까지만 사용할 수 있습니다. 비밀 
    ```
 
    - Gemini: <https://gemini.google.com/devmode>
-   - ChatGPT: 앱/커넥터 설정에서 개발자 모드를 켠 뒤 사용자 지정 커넥터를 추가하세요(요금제에 따라 다름).
+   - ChatGPT: [Plugins](https://chatgpt.com/plugins) → **Add → Add custom MCP server**(메뉴는 요금제에 따라 다를 수 있음).
 4. **페어링.** Overview 탭에서 **Create pairing code**를 누르고, 열리는 페이지에 코드를 입력하세요.
 
 사용하는 동안 콘솔 창을 열어 두세요.

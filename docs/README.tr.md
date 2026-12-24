@@ -4,7 +4,7 @@
 
 ![Kapak: Yapay zekâya bir klasör verin, bilgisayarınızı değil](images/social.png)
 
-**Tarayıcıdaki ChatGPT ve Gemini, bilgisayarınızda yalnızca sizin seçtiğiniz klasörlerle çalışsın.**
+**Tarayıcınızdaki ChatGPT veya Gemini'yi, bilgisayarınızda yalnızca seçtiğiniz klasörlerde çalışan ek bir ajan olarak kullanın.**
 
 Bir klasör seçin, yapay zekânın orada neler yapabileceğini işaretleyin ve eşleştirme kodunu girin. Port yönlendirme, dosya yükleme veya API anahtarı gerekmez. İşaretlemediğiniz her şey kapalı kalır.
 
@@ -51,7 +51,7 @@ Gemini en fazla *View* ve *Create* kullanabilir. Gizli bilgi içeriyor gibi gör
    ```
 
    - Gemini: <https://gemini.google.com/devmode>
-   - ChatGPT: uygulama/bağlayıcı ayarlarında geliştirici modunu açıp özel bağlayıcı ekleyin (planınıza bağlıdır).
+   - ChatGPT: [Plugins](https://chatgpt.com/plugins) → **Add → Add custom MCP server** (menüler planınıza göre değişebilir).
 4. **Eşleştirin.** Overview sekmesinde **Create pairing code** düğmesine basın ve açılan sayfaya kodu girin.
 
 Kullanırken konsol penceresini açık tutun.

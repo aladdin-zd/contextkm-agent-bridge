@@ -4,7 +4,7 @@
 
 ![封面：给 AI 一个文件夹，而不是整台电脑](images/social.png)
 
-**让浏览器里的 ChatGPT 和 Gemini 使用你电脑上由你指定的文件夹。**
+**把浏览器里的 ChatGPT 或 Gemini 变成你电脑上的额外助手，只在你指定的文件夹里工作。**
 
 选择一个文件夹，勾选 AI 可以做什么，然后输入配对码。无需端口转发，无需上传文件，无需 API 密钥。没有勾选的内容一律不开放。
 
@@ -51,7 +51,7 @@ Gemini 最多只能使用 *View* 和 *Create*。看起来像密钥的文件（`.
    ```
 
    - Gemini：<https://gemini.google.com/devmode>
-   - ChatGPT：在应用/连接器设置中开启开发者模式，再添加自定义连接器（取决于你的套餐）
+   - ChatGPT：打开 [Plugins](https://chatgpt.com/plugins) → **Add → Add custom MCP server**（菜单可能因套餐而异）
 4. **配对。** 在 Overview 页面点击 **Create pairing code**，并在打开的网页中输入配对码。
 
 使用期间请保持控制台窗口打开。

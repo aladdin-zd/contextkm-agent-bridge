@@ -4,12 +4,26 @@
 
 ![Give your AI a folder. Not your PC.](docs/images/social.png)
 
-**Let ChatGPT and Gemini, in the browser, work with folders on your PC that you choose.**
+**Use the ChatGPT or Gemini in your browser as an extra agent on your PC, only in the folders you choose.**
 
 Pick a folder, tick what the AI may do there, and enter a pairing code. No port
 forwarding, no uploads, no API key. Everything you did not tick stays off.
 
 > Beta. Windows only for now. MIT licensed. Made by [Codreo Technologies](https://codreo.tech).
+
+[![How it works in 34 seconds: pick a folder, connect with a code, ask for an audit](docs/images/demo.gif)](docs/images/demo.mp4)
+
+## Why use it
+
+- **Your coding agent hit its limit?** Keep going with the AI in your browser, in
+  the same project folder.
+- **Want a second opinion?** Let a different AI audit your code and save its
+  report right in the project.
+- **Don't trust it with your code?** Let it read and add new notes, but not change
+  a single existing file. You decide this for each folder.
+- **No copy-pasting files into a chat**, no API key, no port forwarding.
+- **Open source.** The folder rules are checked on your PC, and you can run the
+  relay yourself.
 
 ![Control panel: connection status, pairing code and shared folders](docs/images/panel-overview.png)
 
@@ -77,8 +91,9 @@ Gemini gets *View* and *Create* at most. ChatGPT can use every level you grant.
    ```
 
    - **Gemini:** <https://gemini.google.com/devmode>
-   - **ChatGPT:** turn on developer mode in the app/connector settings, then add
-     a custom connector. This depends on your plan.
+   - **ChatGPT:** open [Plugins](https://chatgpt.com/plugins), then **Add → Add
+     custom MCP server**. Leave authentication on OAuth. Menus and availability
+     can differ by plan.
 4. **Pair.** Press **Create pairing code** on the panel's Overview tab and enter
    the code on the page that opens.
 

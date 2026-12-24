@@ -4,7 +4,7 @@
 
 ![Üz qabığı: süni intellektə bütün kompüteri yox, bir qovluq verin](images/social.png)
 
-**Brauzerdəki ChatGPT və Gemini kompüterinizdə yalnız sizin seçdiyiniz qovluqlarla işləsin.**
+**Brauzerinizdəki ChatGPT və ya Gemini-dən kompüterinizdə, yalnız seçdiyiniz qovluqlarda işləyən əlavə agent kimi istifadə edin.**
 
 Qovluq seçin, süni intellektin orada nə edə biləcəyini işarələyin və qoşulma kodunu daxil edin. Port açmaq, fayl yükləmək və ya API açarı lazım deyil. İşarələmədiyiniz hər şey bağlı qalır.
 
@@ -51,7 +51,7 @@ Gemini ən çoxu *View* və *Create* istifadə edə bilər. Məxfi məlumata ox�
    ```
 
    - Gemini: <https://gemini.google.com/devmode>
-   - ChatGPT: tətbiq/konnektor ayarlarında developer mode-u açın və fərdi konnektor əlavə edin (planınızdan asılıdır).
+   - ChatGPT: [Plugins](https://chatgpt.com/plugins) → **Add → Add custom MCP server** (menyular planınıza görə fərqlənə bilər).
 4. **Qoşulma kodu.** Overview bölməsində **Create pairing code** düyməsini basın və açılan səhifəyə kodu yazın.
 
 İstifadə zamanı konsol pəncərəsini açıq saxlayın.
