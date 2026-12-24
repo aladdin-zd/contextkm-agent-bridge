@@ -291,6 +291,31 @@ export function createLocalPublicToolExecutor(context: LocalPublicToolContext): 
   };
 }
 
+/**
+ * ChatGPT gets write_file but not create_file (its tool count is limited), so in a folder with
+ * "create" but no "edit" its writes were always refused. Retry those as create_file: the PC then
+ * checks the create permission itself and only ever makes a new .md/.txt file.
+ */
+export async function writeOrCreateFile(
+  executor: PublicToolExecutor,
+  input: Record<string, unknown>,
+): Promise<unknown> {
+  try {
+    return await executor.execute("write_file", input);
+  } catch (error) {
+    const noEdit = error instanceof Error && error.message.includes("Folder is not exposed for edit access");
+    // A hash means the caller wants to change a file that already exists.
+    if (!noEdit || input.expectedSha256 !== undefined) throw error;
+    const { workspaceId, path, content } = input;
+    try {
+      return await executor.execute("create_file", { workspaceId, path, content });
+    } catch (createError) {
+      const reason = createError instanceof Error ? createError.message : String(createError);
+      throw new Error(`This folder has no edit permission, so only new .md or .txt files can be saved. ${reason}`);
+    }
+  }
+}
+
 export function registerPublicTools(
   server: McpServer,
   executor: PublicToolExecutor,
@@ -472,7 +497,7 @@ export function registerPublicTools(
       {
         title: "Write file",
         description:
-          "Directly write a UTF-8 text file inside an opened workspace. Requires folder edit permission.",
+          "Directly write a UTF-8 text file inside an opened workspace. With folder edit permission it can write any file. With only create permission (canCreate) it can still save a NEW .md or .txt file in an existing folder; it never overwrites there.",
         inputSchema: {
           workspaceId: z.string(),
           path: z.string(),
@@ -482,7 +507,7 @@ export function registerPublicTools(
         },
         annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
       },
-      async (input) => jsonToolResult(await executor.execute("write_file", input)),
+      async (input) => jsonToolResult(await writeOrCreateFile(executor, input)),
     );
   }
 

@@ -60,7 +60,7 @@ export function createMcpServer(context: ServerContext): McpServer {
           ? `Use ${context.config.appName} to inspect local folders the owner exposed: open a workspace, then use read, ls, glob and grep. You may also save NEW .md or .txt files with create_file in folders where the owner allowed it; existing files can never be edited, overwritten or deleted, and shell commands are not available.`
           : `Use ${context.config.appName} to inspect local folders the owner exposed. This session is read-only: open a workspace, then use read, ls, glob and grep. Writing, editing and shell commands are not available.`
         : context.config.directFileToolsEnabled
-          ? `Use ${context.config.appName} as a delegated coding workspace. Open a workspace, read files, directly edit exposed folders, and run bounded shell commands only when folder edit permission is granted.`
+          ? `Use ${context.config.appName} as a delegated coding workspace. Open a workspace, read files, directly edit exposed folders, and run bounded shell commands only when folder edit permission is granted. Where only create permission is granted, write_file can still save new .md or .txt files.`
           : `Use ${context.config.appName} as a delegated coding workspace. Open a workspace, create tasks for the local Codex runner, poll task status, read logs, and review diffs. Do not expect direct write/edit/shell tools.`,
     },
   );
@@ -515,7 +515,7 @@ function publicToolOptions(config: AppConfig, readOnly = false, allowCreate = fa
   return {
     includeApplyTaskChanges: !config.publicReviewMode,
     includeDirectFileTools: config.directFileToolsEnabled,
-    // write_file already covers new files; keep the tool count within ChatGPT's limit.
+    // write_file also makes new files where only "create" is granted (writeOrCreateFile); keep the tool count within ChatGPT's limit.
     includeCreateFile: !config.directFileToolsEnabled,
     includeShellTool: config.shellToolEnabled,
     // ChatGPT currently appears to admit the first 12 MCP tools for this app.
