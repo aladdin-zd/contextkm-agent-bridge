@@ -60,6 +60,8 @@ export type AppConfig = {
   relayRequestTimeoutMs: number;
   relayPollTimeoutMs: number;
   maxRelayJobAgeMs: number;
+  /** How many PCs may be connected to a relay at once. */
+  maxConnectedDevices?: number;
   requireLocalApproval: boolean;
   secretPathDenylist: string[];
   maxTaskRuntimeMs: number;
@@ -234,6 +236,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, options: LoadCo
     relayRequestTimeoutMs: parsePositiveInt(env.CODEXBRIDGE_RELAY_REQUEST_TIMEOUT_MS, 120_000),
     relayPollTimeoutMs: parsePositiveInt(env.CODEXBRIDGE_RELAY_POLL_TIMEOUT_MS, 25_000),
     maxRelayJobAgeMs: parsePositiveInt(env.CODEXBRIDGE_MAX_RELAY_JOB_AGE_MS, 5 * 60_000),
+    maxConnectedDevices: parsePositiveInt(env.CODEXBRIDGE_MAX_CONNECTED_DEVICES, 1000),
     requireLocalApproval: parseBoolean(
       env.CODEXBRIDGE_REQUIRE_LOCAL_APPROVAL ?? stringValue(fileConfig.requireLocalApproval),
       true,
@@ -512,7 +515,8 @@ function parseCodexArgs(raw: string | undefined, fileValue: string[] | undefined
 }
 
 function stringValue(value: unknown): string | undefined {
-  return value === undefined ? undefined : String(value);
+  // The Windows app writes unset values as null.
+  return value === undefined || value === null ? undefined : String(value);
 }
 
 function defaultCodexCommand(): string {

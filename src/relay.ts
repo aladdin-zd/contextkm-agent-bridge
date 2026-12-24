@@ -33,6 +33,16 @@ type WaitingPoll = {
 /** Per device, so one busy or abusive device cannot fill the relay's memory. */
 const MAX_JOBS_PER_DEVICE = 32;
 const MAX_POLLS_PER_DEVICE = 3;
+/** For the whole relay: a waiting job can hold up to 2 MB. */
+const MAX_JOBS = 500;
+export const DEFAULT_MAX_CONNECTED_DEVICES = 1000;
+
+/** The relay is full. Agents retry on their own after a few seconds. */
+export class RelayBusyError extends Error {
+  constructor() {
+    super("The relay is full right now. Try again in a minute, or run your own relay.");
+  }
+}
 
 export class RelayBroker {
   private readonly pending: PendingJob[] = [];
@@ -41,12 +51,17 @@ export class RelayBroker {
   private lastPollAt: string | null = null;
   private lastResultAt: string | null = null;
 
-  constructor(private readonly requestTimeoutMs: number) {}
+  constructor(
+    private readonly requestTimeoutMs: number,
+    private readonly maxWaitingPolls = DEFAULT_MAX_CONNECTED_DEVICES,
+    private readonly maxJobs = MAX_JOBS,
+  ) {}
 
   request(principal: BridgePrincipal, tool: PublicToolName, input: Record<string, unknown>): Promise<unknown> {
     if (this.jobCount(principal.deviceId) >= MAX_JOBS_PER_DEVICE) {
       return Promise.reject(new Error("Too many requests are already waiting for this device. Try again shortly."));
     }
+    if (this.pending.length + this.inflight.size >= this.maxJobs) return Promise.reject(new RelayBusyError());
     const job: PendingJob = {
       id: `relay_${crypto.randomUUID()}`,
       userId: principal.userId,
@@ -94,6 +109,7 @@ export class RelayBroker {
       clearTimeout(oldest.timeout);
       oldest.resolve(null);
     }
+    if (this.waitingPolls.length >= this.maxWaitingPolls) return Promise.reject(new RelayBusyError());
     return new Promise((resolve) => {
       const waiter: WaitingPoll = {
         deviceId: principal.deviceId,
@@ -199,6 +215,16 @@ export function registerRelayAgentRoutes(
     message: { error: "Too many pairing codes requested. Wait a few minutes and try again." },
   });
 
+  // Polling needs about 2 requests per tool call, so only a broken or abusive agent gets here.
+  const deviceLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => reqDevice(req as express.Request).id,
+    message: { error: "This device sends too many requests. Wait a minute." },
+  });
+
   app.post("/agent/pairing/start", pairingLimit, (req, res) => {
     const pairingCode = randomPairingCode();
     const deviceToken = randomToken();
@@ -219,7 +245,7 @@ export function registerRelayAgentRoutes(
     });
   });
 
-  app.post("/agent/pairing/reconnect", agentAuth(store), (req, res) => {
+  app.post("/agent/pairing/reconnect", agentAuth(store), deviceLimit, (req, res) => {
     const device = reqDevice(req);
     const pairingCode = randomPairingCode();
     const pairing = store.startDeviceReconnectPairing({
@@ -236,21 +262,25 @@ export function registerRelayAgentRoutes(
     });
   });
 
-  app.get("/agent/status", agentAuth(store, { allowPending: true }), (req, res) => {
+  app.get("/agent/status", agentAuth(store, { allowPending: true }), deviceLimit, (req, res) => {
     const device = reqDevice(req);
     res.json({ ok: true, bridgeMode: config.bridgeMode, device, relay: broker.stats() });
   });
 
-  app.post("/agent/poll", agentAuth(store), async (req, res) => {
+  app.post("/agent/poll", agentAuth(store), deviceLimit, async (req, res) => {
     const principal = reqPrincipal(req);
     const requestedWaitMs = typeof req.body?.waitMs === "number" ? req.body.waitMs : config.relayPollTimeoutMs;
     const waitMs = Math.max(1_000, Math.min(config.relayPollTimeoutMs, requestedWaitMs));
     store.touchDevice(principal.deviceId);
-    const request = await broker.poll(principal, waitMs);
-    res.json({ request });
+    try {
+      res.json({ request: await broker.poll(principal, waitMs) });
+    } catch (error) {
+      if (!(error instanceof RelayBusyError)) throw error;
+      res.status(503).set("Retry-After", "30").json({ error: error.message });
+    }
   });
 
-  app.post("/agent/results/:requestId", agentAuth(store), (req, res) => {
+  app.post("/agent/results/:requestId", agentAuth(store), deviceLimit, (req, res) => {
     const principal = reqPrincipal(req);
     const requestId = routeParam(req.params.requestId);
     if (!requestId) {

@@ -239,6 +239,54 @@ test("one device cannot queue unlimited requests or polls", async () => {
   await Promise.all(polls);
 });
 
+test("a full relay refuses new devices and jobs, and has room again later", async () => {
+  const broker = new RelayBroker(300, 2, 2);
+  const device = (id: string) => ({ userId: id, deviceId: id });
+  const polls = [broker.poll(device("a"), 200), broker.poll(device("b"), 200)];
+  await assert.rejects(broker.poll(device("c"), 200), /relay is full/);
+  await Promise.all(polls);
+  assert.equal(await broker.poll(device("c"), 50), null);
+  const jobs = ["a", "b"].map((id) => broker.request(device(id), "ls", {}).catch(() => undefined));
+  await assert.rejects(broker.request(device("c"), "ls", {}), /relay is full/);
+  await Promise.all(jobs);
+});
+
+test("a full relay answers agents with 503, and one device cannot flood it", async () => {
+  await withRelay(await relayConfig({ maxConnectedDevices: 1 }), async (base, store) => {
+    const agent = async () => {
+      const started = (await (await fetch(`${base}/agent/pairing/start`, json({}))).json()) as {
+        deviceId: string;
+        deviceToken: string;
+      };
+      store.updateDeviceStatus(started.deviceId, "active");
+      return { authorization: `Bearer ${started.deviceToken}` };
+    };
+    const [first, second] = [await agent(), await agent()];
+    const waiting = fetch(`${base}/agent/poll`, json({ waitMs: 1000 }, first));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const refused = await fetch(`${base}/agent/poll`, json({}, second));
+    assert.equal(refused.status, 503);
+    assert.equal(refused.headers.get("retry-after"), "30");
+    assert.equal((await waiting).status, 200);
+
+    const status = (headers: Record<string, string>) => fetch(`${base}/agent/status`, { headers }).then((r) => r.status);
+    for (let i = 0; i < 599; i += 1) assert.equal(await status(first), 200);
+    assert.equal(await status(first), 429);
+    assert.equal(await status(second), 200);
+  });
+});
+
+test("tool calls are limited per device", async () => {
+  await withRelay(await relayConfig(), async (base) => {
+    const busy = await connect(base);
+    const other = await connect(base);
+    const session = (await initialize(base, busy.tokens.access_token)).headers.get("mcp-session-id") ?? "";
+    for (let i = 0; i < 239; i += 1) assert.equal((await listTools(base, busy.tokens.access_token, session)).status, 200);
+    assert.equal((await listTools(base, busy.tokens.access_token, session)).status, 429);
+    assert.equal((await initialize(base, other.tokens.access_token)).status, 200);
+  });
+});
+
 test("only sessions idle past the limit are expired", () => {
   const lastUsed = new Map([["old", 0], ["fresh", 900]]);
   assert.deepEqual(idleSessionIds(lastUsed, 1_000, 500), ["old"]);

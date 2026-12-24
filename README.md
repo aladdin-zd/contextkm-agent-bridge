@@ -1,6 +1,8 @@
 # ContextKM Agent Bridge
 
-<img src="docs/images/logo.svg" alt="" width="96" align="right">
+**English** · [简体中文](docs/README.zh-CN.md) · [한국어](docs/README.ko.md) · [Türkçe](docs/README.tr.md) · [Azərbaycanca](docs/README.az.md)
+
+![Give your AI a folder. Not your PC.](docs/images/social.png)
 
 **Let ChatGPT and Gemini, in the browser, work with folders on your PC that you choose.**
 
@@ -79,12 +81,14 @@ on your PC, not on the relay.
 - **The relay can see what passes through it.** Files the AI reads and commands
   it runs travel through the relay in readable form on their way to OpenAI or
   Google. It does not store file contents, but you are trusting whoever runs it.
-  If that is not OK for your files, [run your own relay](docs/self-hosting.md).
+  If that is not OK for your files, [run your own relay](docs/self-hosting.md):
+  on a server, or on a computer you already have, without opening ports.
 - **An AI can be tricked by text it reads.** A malicious file or web page can
   contain instructions aimed at the AI. Share narrow folders, prefer *View* or
   *Create*, keep backups, and enable *Shell* only if you accept the risk above.
 - **Never share a pairing code**, and never enter one that someone sent you.
-- The public relay is a free beta with no uptime promise.
+- The public relay is a free beta with no uptime promise. It limits requests per
+  PC and how many PCs can connect at once.
 
 Found a vulnerability? See [SECURITY.md](SECURITY.md).
 

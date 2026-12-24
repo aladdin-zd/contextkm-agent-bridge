@@ -217,7 +217,7 @@ export function createServer(config: AppConfig = loadConfig()) {
   const tasks = new TaskService(config, store, workspaces, runner);
   const codexSessions = new CodexSessionService(config, store);
   const relayBroker = config.bridgeMode === "relay"
-    ? new RelayBroker(Math.min(config.relayRequestTimeoutMs, config.maxRelayJobAgeMs))
+    ? new RelayBroker(Math.min(config.relayRequestTimeoutMs, config.maxRelayJobAgeMs), config.maxConnectedDevices)
     : undefined;
   const localPublicTools = createLocalPublicToolExecutor({ config, workspaces, tasks });
   const transports = new Map<string, StreamableHTTPServerTransport>();
@@ -230,6 +230,15 @@ export function createServer(config: AppConfig = loadConfig()) {
       void transports.get(id)?.close();
     }
   }, 10 * 60_000).unref();
+  // ChatGPT and Gemini call from shared addresses, so /mcp is limited per device, not per IP.
+  const mcpLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 240,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => principalFromAuth(req as express.Request)?.deviceId ?? "owner",
+    message: { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests for this PC. Wait a minute." } },
+  });
   const sessionInitLimit = rateLimit({
     windowMs: 60_000,
     limit: 60,
@@ -441,6 +450,7 @@ export function createServer(config: AppConfig = loadConfig()) {
         }),
       );
     }
+    if (relayBroker && !(await withinLimit(mcpLimit, req, res))) return;
     const sessionId = req.header("mcp-session-id");
     const initializeRequest = req.method === "POST" && isInitializeRequest(req.body);
     let transport: StreamableHTTPServerTransport | undefined;
@@ -456,13 +466,7 @@ export function createServer(config: AppConfig = loadConfig()) {
       }
       sessionLastUsed.set(sessionId, Date.now());
     } else if (initializeRequest) {
-      if (req.auth) {
-        let allowed = false;
-        await sessionInitLimit(req, res, () => {
-          allowed = true;
-        });
-        if (!allowed) return;
-      }
+      if (req.auth && !(await withinLimit(sessionInitLimit, req, res))) return;
       transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         onsessioninitialized: (newSessionId) => {
@@ -576,6 +580,15 @@ function principalFromAuth(req: express.Request): BridgePrincipal | undefined {
   const extra = (req.auth as { extra?: { userId?: unknown; deviceId?: unknown } } | undefined)?.extra;
   if (typeof extra?.userId !== "string" || typeof extra.deviceId !== "string") return undefined;
   return { userId: extra.userId, deviceId: extra.deviceId };
+}
+
+/** Runs a rate limiter inside a handler. When it returns false, the 429 answer has been sent. */
+async function withinLimit(limiter: express.RequestHandler, req: express.Request, res: express.Response): Promise<boolean> {
+  let allowed = false;
+  await limiter(req, res, () => {
+    allowed = true;
+  });
+  return allowed;
 }
 
 function sessionOwner(req: express.Request): SessionOwner {

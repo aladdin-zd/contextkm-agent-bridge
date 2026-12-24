@@ -1,0 +1,53 @@
+# ContextKM Agent Bridge
+
+[English](../README.md) · [简体中文](README.zh-CN.md) · [한국어](README.ko.md) · **Türkçe** · [Azərbaycanca](README.az.md)
+
+![Kapak: Yapay zekâya bir klasör verin, bilgisayarınızı değil](images/social.png)
+
+**Tarayıcıdaki ChatGPT ve Gemini, bilgisayarınızda yalnızca sizin seçtiğiniz klasörlerle çalışsın.**
+
+Bir klasör seçin, yapay zekânın orada neler yapabileceğini işaretleyin ve eşleştirme kodunu girin. Port yönlendirme, dosya yükleme veya API anahtarı gerekmez. İşaretlemediğiniz her şey kapalı kalır.
+
+> Beta sürüm. Şimdilik yalnızca Windows. MIT lisanslı. Geliştiren: [Codreo Technologies](https://codreo.tech).
+
+## Her klasörün izni ayrı
+
+| Düzey | Yapay zekâ o klasörde ne yapabilir |
+| --- | --- |
+| *(hiçbiri)* | Klasör görünmez. Varsayılan durum budur. |
+| **View (görüntüleme)** | Dosyaları listeler, okur ve arar |
+| **Create (oluşturma)** | Ayrıca yeni `.md` / `.txt` dosyaları ekler. Var olan dosyalar asla değişmez. |
+| **Edit (düzenleme)** | Ayrıca dosyaları değiştirir |
+| **Delete (silme)** | Kabuk komutlarının ve Codex görevlerinin dosya silmesine izin verir |
+| **Shell (kabuk)** | Ayrıca komut çalıştırır. **Komutlar tüm Windows yetkilerinizle çalışır ve klasörün dışına da erişebilir.** |
+
+Gemini en fazla *View* ve *Create* kullanabilir. Gizli bilgi içeriyor gibi görünen dosyalar (`.env`, özel anahtarlar vb.) dosya araçları tarafından reddedilir.
+
+![](images/panel-folders.png)
+
+## Başlangıç
+
+1. **Uygulamayı alın.** [Releases](../../../releases) sayfasından zip dosyasını indirin, açın ve `codexbridge.exe` dosyasını çalıştırın. Henüz kod imzası olmadığı için Windows SmartScreen uyarı verir; isterseniz kendiniz derleyebilirsiniz.
+2. **Klasör seçin.** Kontrol panelinde **Folders → + Add folder** ile klasörü seçip izinleri işaretleyin.
+3. **Yapay zekânızı bağlayın.** Şu adresi özel uygulama veya bağlayıcı olarak ekleyin:
+
+   ```text
+   https://agent.contextkm.com/mcp
+   ```
+
+   - Gemini: <https://gemini.google.com/devmode>
+   - ChatGPT: uygulama/bağlayıcı ayarlarında geliştirici modunu açıp özel bağlayıcı ekleyin (planınıza bağlıdır).
+4. **Eşleştirin.** Overview sekmesinde **Create pairing code** düğmesine basın ve açılan sayfaya kodu girin.
+
+Kullanırken konsol penceresini açık tutun.
+
+## Güvenmeden önce
+
+- **Aktarma sunucusu (relay) içinden geçenleri görebilir.** Yapay zekânın okuduğu dosyalar, OpenAI veya Google’a giderken okunabilir hâlde bu sunucudan geçer. Dosya içerikleri saklanmaz, ancak sunucuyu işletene güvenmeniz gerekir. İstemiyorsanız [kendi sunucunuzu kurun](self-hosting.md) (İngilizce).
+- **Yapay zekâ, okuduğu metinlerle kandırılabilir.** Dar kapsamlı klasörler paylaşın, *View* veya *Create* tercih edin ve yedek alın.
+- **Eşleştirme kodunu kimseyle paylaşmayın** ve başkasının gönderdiği kodu girmeyin.
+- Herkese açık sunucu ücretsiz bir betadır; kesintisiz çalışma garantisi yoktur.
+
+---
+
+Bu, kısa Türkçe sürümdür. Eksiksiz ve güncel bilgi için [İngilizce sürüme](../README.md) bakın. Çeviri hatası görürseniz issue açabilirsiniz.
